@@ -257,6 +257,7 @@
                     class="card"
                     draggable="true"
                     (dragstart)="dragged = c.id"
+                    (drop)="drop($event, s.stage.id, s.cards, c)"
                     (click)="edit(c)"
                   >
                     <span class="tag">{{ c.label || "Genel" }}</span>

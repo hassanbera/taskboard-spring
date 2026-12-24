@@ -17,6 +17,10 @@ public class Card {
   @Column(name = "stage_id")
   public UUID stageId = null;
 
+  // Zero-based order inside the stage; unique per stage, checked at commit.
+  @Column(name = "position")
+  public int position = 0;
+
   @Column(name = "title", length = 160)
   public String title = "";
 

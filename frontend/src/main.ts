@@ -47,6 +47,7 @@ interface Stage extends Entity {
 }
 interface Card extends Entity {
   stageId: string;
+  position: number;
   title: string;
   description: string;
   assignee: string;
@@ -102,23 +103,14 @@ class AppComponent {
   close() {
     this.panel.set("");
   }
-  money(c: number) {
-    return new Intl.NumberFormat("tr-TR", {
-      style: "currency",
-      currency: "TRY",
-    }).format(c / 100);
-  }
+  // A due date is a calendar day ("2027-02-28" parses as UTC midnight); formatting it in the
+  // viewer's zone would show the previous day west of UTC.
   date(d: string) {
     return new Date(d).toLocaleDateString("tr-TR", {
       day: "numeric",
       month: "short",
       year: "numeric",
-    });
-  }
-  time(d: string) {
-    return new Date(d).toLocaleTimeString("tr-TR", {
-      hour: "2-digit",
-      minute: "2-digit",
+      timeZone: "UTC",
     });
   }
   boards = signal<Board[]>([]);
@@ -232,16 +224,23 @@ class AppComponent {
       this.close();
     });
   }
-  drop(event: DragEvent, id: string) {
+  // Dropping on a stage sends the card to its end; dropping on a card puts it before that card.
+  drop(event: DragEvent, stageId: string, cards: Card[] = [], before?: Card) {
     event.preventDefault();
-    if (this.dragged)
-      void this.run(async () => {
-        await this.api.send("PATCH", "cards/" + this.dragged + "/move", {
-          stageId: id,
-        });
-        await this.load(this.detail()!.board.id);
-        this.dragged = "";
+    event.stopPropagation();
+    const id = this.dragged;
+    this.dragged = "";
+    if (!id || id === before?.id) return;
+    const position = before
+      ? cards.filter((c) => c.id !== id).indexOf(before)
+      : undefined;
+    void this.run(async () => {
+      await this.api.send("PATCH", "cards/" + id + "/move", {
+        stageId,
+        position,
       });
+      await this.load(this.detail()!.board.id);
+    });
   }
 }
 bootstrapApplication(AppComponent, {

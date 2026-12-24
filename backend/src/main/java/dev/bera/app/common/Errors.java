@@ -19,7 +19,7 @@ public class Errors {
   )
   ResponseEntity<?> conflict(Exception e) {
     return ResponseEntity.status(409).body(
-      Map.of("error", "Ä°ÅŸlem mevcut kayÄ±tlarla Ã§akÄ±ÅŸÄ±yor.")
+      Map.of("error", "İşlem mevcut kayıtlarla çakışıyor.")
     );
   }
 
@@ -29,7 +29,7 @@ public class Errors {
   })
   ResponseEntity<?> bad(Exception e) {
     return ResponseEntity.badRequest().body(
-      Map.of("error", "GeÃ§ersiz istek.")
+      Map.of("error", "Geçersiz istek.")
     );
   }
 
@@ -55,7 +55,7 @@ public class Errors {
   ResponseEntity<?> other(Exception e) {
     org.slf4j.LoggerFactory.getLogger(Errors.class).error("Request failed", e);
     return ResponseEntity.internalServerError().body(
-      Map.of("error", "Ä°ÅŸlem tamamlanamadÄ±.")
+      Map.of("error", "İşlem tamamlanamadı.")
     );
   }
 }

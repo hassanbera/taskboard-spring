@@ -59,7 +59,7 @@ public class DomainService {
         .findByBoardIdOrderByPosition(id)
         .stream()
         .map(s ->
-          Map.of("stage", s, "cards", cards.findByStageIdOrderByCreatedAt(s.id))
+          Map.of("stage", s, "cards", cards.findByStageIdOrderByPosition(s.id))
         )
         .toList()
     );
@@ -79,16 +79,34 @@ public class DomainService {
   public Card createCard(JsonNode j) {
     var c = new Card();
     c.stageId = id(j, "stageId");
-    found(stages.findById(c.stageId));
     apply(c, j);
+    found(boards.lock(found(stages.findById(c.stageId)).boardId));
+    c.position = cards.findByStageIdOrderByPosition(c.stageId).size();
     return cards.save(c);
   }
 
   @Transactional
   public Card updateCard(UUID id, JsonNode j) {
-    var c = found(cards.lock(id));
+    var c = lockedCard(id);
     apply(c, j);
     return cards.save(c);
+  }
+
+  // Every card write on a board runs behind that board's row lock, so two requests never
+  // renumber the same stage from the same snapshot. The card is read after the lock is held.
+  private Card lockedCard(UUID id) {
+    found(boards.lock(found(cards.boardId(id))));
+    return found(cards.findById(id));
+  }
+
+  private List<Card> others(UUID stageId, Card card) {
+    var list = new ArrayList<>(cards.findByStageIdOrderByPosition(stageId));
+    list.removeIf(other -> other.id.equals(card.id));
+    return list;
+  }
+
+  private static void renumber(List<Card> ordered) {
+    for (int i = 0; i < ordered.size(); i++) ordered.get(i).position = i;
   }
 
   private void apply(Card c, JsonNode j) {
@@ -105,19 +123,29 @@ public class DomainService {
 
   @Transactional
   public Card move(UUID id, JsonNode j) {
-    var c = found(cards.lock(id));
-    var from = found(stages.findById(c.stageId));
     var to = found(stages.findById(id(j, "stageId")));
+    // position is the index in the target stage once the card itself is taken out; omitted = end.
+    Integer index = j.has("position")
+      ? number(j, "position", 0, Integer.MAX_VALUE)
+      : null;
+    var c = lockedCard(id);
+    var from = found(stages.findById(c.stageId));
     if (!from.boardId.equals(to.boardId)) throw new ApiException(
       409,
       "Kart başka panoya taşınamaz."
     );
+    var target = others(to.id, c);
+    target.add(index == null ? target.size() : Math.min(index, target.size()), c);
+    if (!from.id.equals(to.id)) renumber(others(from.id, c));
     c.stageId = to.id;
-    return cards.save(c);
+    renumber(target);
+    return c;
   }
 
   @Transactional
   public void delete(UUID id) {
-    cards.delete(found(cards.lock(id)));
+    var c = lockedCard(id);
+    cards.delete(c);
+    renumber(others(c.stageId, c));
   }
 }

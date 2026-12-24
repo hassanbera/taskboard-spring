@@ -1,7 +1,7 @@
 package dev.bera.app.common;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import java.time.*;
+import java.time.LocalDate;
 import java.util.*;
 
 public final class Input {
@@ -14,12 +14,12 @@ public final class Input {
     JsonNode v = j.get(k);
     if (v != null && !v.isTextual()) throw new ApiException(
       400,
-      k + " metin olmalÄ±."
+      k + " metin olmalı."
     );
     String s = v == null ? "" : v.asText().trim();
     if ((required && s.isEmpty()) || s.length() > max) throw new ApiException(
       400,
-      k + " geÃ§ersiz."
+      k + " geçersiz."
     );
     return s;
   }
@@ -36,7 +36,7 @@ public final class Input {
       !v.canConvertToInt() ||
       v.asInt() < min ||
       v.asInt() > max
-    ) throw new ApiException(400, k + " geÃ§ersiz.");
+    ) throw new ApiException(400, k + " geçersiz.");
     return v.asInt();
   }
 
@@ -48,7 +48,7 @@ public final class Input {
     try {
       return UUID.fromString(s);
     } catch (Exception e) {
-      throw new ApiException(400, "GeÃ§ersiz kimlik.");
+      throw new ApiException(400, "Geçersiz kimlik.");
     }
   }
 
@@ -56,15 +56,7 @@ public final class Input {
     try {
       return LocalDate.parse(text(j, k, 10, true));
     } catch (Exception e) {
-      throw new ApiException(400, "GeÃ§ersiz tarih.");
-    }
-  }
-
-  public static Instant instant(JsonNode j, String k) {
-    try {
-      return Instant.parse(text(j, k, 40, true));
-    } catch (Exception e) {
-      throw new ApiException(400, "Saat dilimi iÃ§eren tarih gerekli.");
+      throw new ApiException(400, "Geçersiz tarih.");
     }
   }
 
@@ -72,20 +64,12 @@ public final class Input {
     var s = text(j, k, 30, true);
     if (!List.of(allowed).contains(s)) throw new ApiException(
       400,
-      k + " geÃ§ersiz."
+      k + " geçersiz."
     );
     return s;
   }
 
   public static <T> T found(Optional<T> v) {
-    return v.orElseThrow(() -> new ApiException(404, "KayÄ±t bulunamadÄ±."));
-  }
-
-  public static String email(JsonNode j) {
-    var s = text(j, "clientEmail", 200, false);
-    if (
-      !s.isEmpty() && !s.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
-    ) throw new ApiException(400, "E-posta geÃ§ersiz.");
-    return s;
+    return v.orElseThrow(() -> new ApiException(404, "Kayıt bulunamadı."));
   }
 }
