@@ -15,7 +15,9 @@ Fikirden tamamlanana. Ekibin için sade bir Kanban çalışma alanı.
 ## Özellikler
 
 - Birden fazla pano ve özel sütunlar
-- Kart oluşturma, düzenleme, silme ve sürükleyerek taşıma
+- Kart oluşturma, düzenleme ve silme
+- Sürükle bırak: sütuna bırakılan kart sona, bir kartın üstüne bırakılan kart onun önüne geçer
+- Kart sırası veritabanında tutulur; taşıma pano satır kilidi altında tek transaction'da yapılır
 - Klavye ile sütun seçimi, etiket, görevli, öncelik ve son tarih
 - Arama, öncelik filtresi ve ilerleme özeti
 - Farklı panolar arasında yanlış kart taşımaya karşı kontrol
@@ -75,19 +77,19 @@ Controller → Service → Repository → JPA → PostgreSQL. Controller veritab
 
 Başarılı yanıtlar `{"data": ...}`; iş kuralı hataları `{"error": "..."}` biçimindedir. Geçersiz girdi 400, eksik kayıt 404, çakışma 409 döndürür. Framework seviyesindeki bozuk istekler standart HTTP hata yanıtı kullanabilir.
 
-| Yöntem | Yol |
-| --- | --- |
-| GET | /api/health |
-| GET | /api/boards |
-| POST | /api/boards |
-| GET | /api/boards/{id} |
-| POST | /api/boards/{id}/stages |
-| POST | /api/cards |
-| PUT | /api/cards/{id} |
-| PATCH | /api/cards/{id}/move |
-| DELETE | /api/cards/{id} |
+| Yöntem | Yol | Açıklama |
+| --- | --- | --- |
+| GET | /api/health | Veritabanı bağlantısı |
+| GET | /api/boards | Panolar |
+| POST | /api/boards | Pano ve üç varsayılan sütun |
+| GET | /api/boards/{id} | Sütunlar ve sıralı kartlar |
+| POST | /api/boards/{id}/stages | Sütun ekle |
+| POST | /api/cards | Kartı sütunun sonuna ekle |
+| PUT | /api/cards/{id} | Kart düzenle |
+| PATCH | /api/cards/{id}/move | `stageId` ve isteğe bağlı `position` |
+| DELETE | /api/cards/{id} | Kart sil |
 
-Örnek istek ve kritik senaryolar [tests/api.test.mjs](tests/api.test.mjs) içinde çalıştırılabilir biçimde bulunur.
+Başka panodaki sütuna taşıma 409 ile reddedilir. Örnek istekler [tests/api.test.mjs](tests/api.test.mjs) içindedir: kart ekleme, düzenleme ve silme, istenen sıraya taşıma, yirmi eşzamanlı taşımada kart kaybı ya da sıra boşluğu olmaması, eşzamanlı eklenen kartların ayrı sıra alması ve panolar arası taşımanın reddi.
 
 ## Doğrulama
 
@@ -97,7 +99,7 @@ Repo kökünde:
 npm test
 ```
 
-Test scripti kendi rastgele isimli veritabanını oluşturur, backend'i derler, ayrı bir portta başlatır ve HTTP testlerini çalıştırır. Sonunda yalnızca kendi oluşturduğu test veritabanını kaldırır. Geliştirme kayıtlarına dokunmaz. Docker çalışıyor olmalıdır. Sunucu çıktısı `test-results/server.log` dosyasına yazılır.
+Test scripti kendi rastgele isimli veritabanını oluşturur, backend'i derler, ayrı bir portta başlatır ve HTTP testlerini çalıştırır. Sonunda yalnızca kendi oluşturduğu test veritabanını kaldırır. Geliştirme kayıtlarına dokunmaz. Docker çalışıyor olmalıdır. Sunucu çıktısı `test-results/server.log` dosyasına yazılır. Aynı adımlar her push'ta `.github/workflows/ci.yml` ile çalışır.
 
 Üretim derlemeleri:
 
@@ -115,8 +117,6 @@ npm run build
 
 `DB_URL` (varsayılan `jdbc:postgresql://localhost:55501/taskboard`), `DB_USER`, `DB_PASSWORD`, `PORT`, `HOST`. Yerel Compose hesabı `app`, parolası `local-development-only` değeridir; bunlar sadece yerel geliştirme içindir. Dağıtımda environment secret kullan.
 
-Kartlar hedef sütunun sonuna gider; sütun içi özel sıralama bulunmaz. İlerleme, son sütundaki kartların tüm kartlara oranıdır. Görevli alanı serbest metindir.
+Taşıma isteğindeki `position`, kart çıkarıldıktan sonra hedef sütundaki sıfır tabanlı sıradır; verilmezse kart sona eklenir. Aynı panodaki kart yazmaları (ekleme, düzenleme, taşıma, silme) pano satırı kilitlenerek sıraya sokulur ve `(stage_id, position)` çifti veritabanında tekildir. Eşzamanlı iki taşımada son işlenen istek geçerli olur; kartlarda sürüm numarası yoktur. Sütunların sırası değiştirilemez. İlerleme, son sütundaki kartların tüm kartlara oranıdır. Görevli alanı serbest metindir.
 
 Bu sürüm tek çalışma alanlıdır; giriş ve kullanıcı bazında yetkilendirme içermez. API ve geliştirme arayüzü varsayılan olarak localhost üzerinde dinler. Üretim için kimlik doğrulama ve yetkilendirme ekle, Angular `frontend/dist/browser` çıktısını statik sun, aynı origin altındaki `/api` isteklerini backend'e yönlendir. Backend'in ağ dinleme adresini dağıtım ortamında açıkça yapılandır.
-
-CI örneği [docs/ci.yml](docs/ci.yml) içinde bulunur. GitHub Actions workflow yazma yetkili bir oturumda `.github/workflows/ci.yml` yoluna taşıyarak etkinleştirilebilir.

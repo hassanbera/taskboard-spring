@@ -10,4 +10,4 @@
 
 Test senaryoları [api.test.mjs](../tests/api.test.mjs) içinde gerçek HTTP istekleriyle tanımlıdır. Her test çalışması kendi veritabanı, portu ve derleme klasörünü kullanır. Ekran görüntüleri gerçek uygulamadan alınmıştır.
 
-Otomatik GitHub Actions çalışması henüz etkin değildir; örnek tanım [ci.yml](ci.yml) içinde bulunur.
+Aynı derleme ve test adımları her push'ta [.github/workflows/ci.yml](../.github/workflows/ci.yml) ile çalışır.

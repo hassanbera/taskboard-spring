@@ -7,10 +7,9 @@ Spartan UI kullanılır. Taş ve kiremit tonları, koyu proje şeridi ve Kanban 
 Tailwind semantic CSS variables; src/ui içindeki Helm bileşenleri ve Spartan Brain.
 
 - Bileşen renkleri, tipografisi ve durumları kütüphanenin açık tema API’sinden yönetilir.
-- `src/styles.css` uygulamanın yerleşimini ve iş alanına özel kart/takvim geometrisini tanımlar.
+- `src/styles.css` yalnızca yerleşimi ve Kanban sütunları ile kartlarının geometrisini tanımlar.
 - Kütüphanenin ürettiği iç sınıflara bağlanan seçiciler, `::ng-deep` ve `!important` kullanılmaz.
-- Takvim randevuları ve sürüklenen Kanban kartları semantik iş alanı kontrolleridir; sabit yüksekliği olan standart aksiyon butonuna zorlanmaz.
-- Formların isimleri, doğrulama alanları ve HTTP sözleşmeleri korunur. Backend katmanları değişmez.
+- Sürüklenen kart kendi başına bir düğmedir; yüksekliği içeriğine göre değişir.
 
 ## Kontrol
 
