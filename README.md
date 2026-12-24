@@ -10,7 +10,7 @@ Fikirden tamamlanana. Ekibin için sade bir Kanban çalışma alanı.
 
 ## Arayüz
 
-**Spartan UI** · Taş ve kiremit tonları, koyu proje şeridi ve Kanban sütunları. Tema sınırları ve doğrulama notları: [Arayüz sistemi](docs/ui.md).
+**Spartan UI** · Taş ve kiremit tonları, koyu proje şeridi, tek araç çubuğu (pano, arama, öncelik süzgeci, ilerleme) ve Kanban sütunları. Tema sınırları ve doğrulama notları: [Arayüz sistemi](docs/ui.md).
 
 ## Özellikler
 
