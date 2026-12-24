@@ -1,320 +1,453 @@
-<div class="product-layout">
-  <aside class="product-rail">
-    <a class="brand-link" href="/">TaskBoard</a
-    ><a href="/" class="rail-active">Panolar</a
-    ><small>Takımın çalışma alanı</small>
+<div class="workspace">
+  <aside class="rail">
+    <a class="rail-logo" href="/" aria-label="TaskBoard">
+      <ng-icon name="lucideKanban" size="20px" />
+    </a>
+    <span class="rail-name">TaskBoard</span>
   </aside>
-  <div class="product-content">
-    <header class="product-header">
-      <span>Panolar</span><span>Çalışma alanı</span>
-    </header>
-    <main class="product-main">
-      <div class="page-heading">
-        <div>
-          <h1>Proje panosu</h1>
-          <p class="subtitle">Ekibin işlerini düzenle. Birlikte ilerle.</p>
-        </div>
-        <button hlmBtn variant="default" class="primary" (click)="newCard()">
-          + Yeni görev
-        </button>
+  <main class="workspace-main">
+    <header class="board-bar">
+      <h1 class="brand">TaskBoard</h1>
+      <div class="bar-board">
+        <label class="sr-only" for="board-select">Pano seç</label>
+        <hlm-native-select
+          class="w-full"
+          selectId="board-select"
+          selectClass="bg-card font-medium max-w-64"
+          [title]="detail()?.board?.description || ''"
+          [disabled]="!boards().length"
+          [ngModel]="detail()?.board?.id || ''"
+          (ngModelChange)="select($event)"
+        >
+          @for (b of boards(); track b.id) {
+            <option [value]="b.id">{{ b.name }}</option>
+          }
+        </hlm-native-select>
       </div>
-      @if (error()) {
-        <div class="alert" role="alert">
-          {{ error()
-          }}<button
-            hlmBtn
-            variant="outline"
-            type="button"
-            class="quiet"
-            (click)="error.set('')"
-            aria-label="Hata bildirimini kapat"
+      @if (detail()) {
+        <div class="bar-meta">
+          <span
+            >{{
+              filtered() ? shown() + " / " + all().length : all().length
+            }}
+            görev</span
           >
-            ×
-          </button>
-        </div>
-      }
-      @if (notice()) {
-        <div class="notice" role="status">{{ notice() }}</div>
-      }
-      <div class="metrics">
-        <div hlmCard size="sm" class="metric gap-0">
-          <div class="metric-top">
-            Toplam görev<span class="metric-icon">▦</span>
-          </div>
-          <strong>{{ all().length }}</strong
-          ><small>Seçili panodaki tüm kartlar</small>
-        </div>
-        <div hlmCard size="sm" class="metric gap-0">
-          <div class="metric-top">
-            Tamamlanan<span class="metric-icon">✓</span>
-          </div>
-          <strong>{{ done() }}</strong
-          ><small>Son sütuna ulaşan görevler</small>
-        </div>
-        <div hlmCard size="sm" class="metric gap-0">
-          <div class="metric-top">
-            Devam eden<span class="metric-icon">◷</span>
-          </div>
-          <strong>{{ all().length - done() }}</strong
-          ><small>Bir sonraki adımı bekleyen</small>
-        </div>
-        <div hlmCard size="sm" class="metric gap-0">
-          <div class="metric-top">
-            İlerleme<span class="metric-icon">↗</span>
-          </div>
-          <strong
-            >%{{
-              all().length
-                ? ((done() / all().length) * 100 | number: "1.0-0")
-                : 0
-            }}</strong
-          ><small>Adım adım, birlikte</small>
-        </div>
-      </div>
-      @if (panel() === "board") {
-        <form class="panel form-panel" (ngSubmit)="saveBoard()">
-          <div class="form-head">
-            <h2>Yeni pano</h2>
-            <button
-              hlmBtn
-              variant="outline"
-              type="button"
-              class="quiet"
-              (click)="close()"
-            >
-              Kapat
-            </button>
-          </div>
-          <div class="form-grid">
-            <label
-              >Pano adı<input
-                hlmInput
-                name="name"
-                [(ngModel)]="boardName"
-                required
-                maxlength="100" /></label
-            ><label class="span2"
-              >Açıklama<input
-                hlmInput
-                name="description"
-                [(ngModel)]="boardDescription"
-                maxlength="500"
-            /></label>
-          </div>
-          <div class="form-actions">
-            <button
-              hlmBtn
-              variant="default"
-              class="primary"
-              [disabled]="busy()"
-            >
-              Pano oluştur
-            </button>
-          </div>
-        </form>
-      }
-      @if (panel() === "card") {
-        <form class="panel form-panel" (ngSubmit)="saveCard()">
-          <div class="form-head">
-            <h2>{{ editing ? "Görevi düzenle" : "Yeni görev" }}</h2>
-            <button
-              hlmBtn
-              variant="outline"
-              type="button"
-              class="quiet"
-              (click)="close()"
-            >
-              Kapat
-            </button>
-          </div>
-          <div class="form-grid">
-            <label class="span2"
-              >Başlık<input
-                hlmInput
-                name="title"
-                [(ngModel)]="card.title"
-                required
-                maxlength="160" /></label
-            ><label
-              >Sütun<hlm-native-select
-                name="stage"
-                [(ngModel)]="card.stageId"
-                required
-              >
-                @for (s of detail()?.stages || []; track s.stage.id) {
-                  <option [value]="s.stage.id">{{ s.stage.name }}</option>
-                }
-              </hlm-native-select></label
-            ><label
-              >Görevli<input
-                hlmInput
-                name="assignee"
-                [(ngModel)]="card.assignee"
-                maxlength="80" /></label
-            ><label
-              >Etiket<input
-                hlmInput
-                name="label"
-                [(ngModel)]="card.label"
-                maxlength="30" /></label
-            ><label
-              >Öncelik<hlm-native-select
-                name="priority"
-                [(ngModel)]="card.priority"
-              >
-                <option value="LOW">Düşük</option>
-                <option value="NORMAL">Normal</option>
-                <option value="HIGH">Yüksek</option>
-              </hlm-native-select></label
-            ><label
-              >Son tarih<input
-                hlmInput
-                name="due"
-                type="date"
-                [(ngModel)]="card.dueDate" /></label
-            ><label class="span2"
-              >Açıklama<textarea
-                hlmInput
-                name="description"
-                [(ngModel)]="card.description"
-                maxlength="2000"
-              ></textarea>
-            </label>
-          </div>
-          <div class="form-actions">
-            <button
-              hlmBtn
-              variant="default"
-              class="primary"
-              [disabled]="busy()"
-            >
-              Kaydet
-            </button>
-            @if (editing) {
-              <button
-                hlmBtn
-                variant="outline"
-                type="button"
-                class="quiet danger"
-                (click)="remove()"
-                [disabled]="busy()"
-              >
-                Görevi sil
-              </button>
-            }
-          </div>
-        </form>
-      }
-      <section class="panel">
-        <div class="toolbar">
-          <hlm-native-select
-            aria-label="Pano seç"
-            [ngModel]="detail()?.board?.id || ''"
-            (ngModelChange)="select($event)"
+          <span
+            class="progress"
+            role="progressbar"
+            aria-label="İlerleme"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="progress()"
+            title="Son sütundaki görevlerin oranı"
           >
-            @for (b of boards(); track b.id) {
-              <option [value]="b.id">{{ b.name }}</option>
-            }</hlm-native-select
-          ><button
-            hlmBtn
-            variant="outline"
-            class="quiet"
-            (click)="panel.set('board')"
-          >
-            + Pano</button
-          ><input
+            İlerleme
+            <span class="progress-track"
+              ><span [style.width.%]="progress()"></span
+            ></span>
+            %{{ progress() }}
+          </span>
+        </div>
+      }
+      <div class="bar-filters">
+        <label class="search">
+          <ng-icon class="search-icon" name="lucideSearch" size="16px" />
+          <input
             hlmInput
-            class="search"
+            class="bg-card pl-8"
+            type="search"
             aria-label="Görevlerde ara"
             placeholder="Görev, kişi veya etiket ara…"
             [ngModel]="query()"
             (ngModelChange)="query.set($event)"
-          /><hlm-native-select
-            aria-label="Öncelik filtresi"
-            [ngModel]="filter()"
-            (ngModelChange)="filter.set($event)"
-          >
-            <option value="">Tüm öncelikler</option>
-            <option value="HIGH">Yüksek</option>
-            <option value="NORMAL">Normal</option>
-            <option value="LOW">Düşük</option>
-          </hlm-native-select>
-        </div>
-        @if (detail(); as d) {
-          <div class="kanban">
-            @for (s of d.stages; track s.stage.id) {
-              <section
-                class="column"
-                (dragover)="$event.preventDefault()"
-                (drop)="drop($event, s.stage.id)"
-              >
-                <div class="column-head">
-                  {{ s.stage.name
-                  }}<span class="counter">{{ s.cards.length }}</span>
-                </div>
-                @for (c of visible(s.cards); track c.id) {
-                  <button
-                    class="card"
-                    draggable="true"
-                    (dragstart)="dragged = c.id"
-                    (drop)="drop($event, s.stage.id, s.cards, c)"
-                    (click)="edit(c)"
-                  >
-                    <span class="tag">{{ c.label || "Genel" }}</span>
-                    <h3>{{ c.title }}</h3>
-                    <p>{{ c.description }}</p>
-                    <div class="card-meta">
-                      <span>{{ c.assignee || "Atanmamış" }}</span
-                      ><span>{{
-                        c.priority === "HIGH"
-                          ? "↑
-                  Yüksek"
-                          : c.dueDate
-                            ? date(c.dueDate)
-                            : "Normal"
-                      }}</span>
-                    </div>
-                  </button>
-                }
-                <button
-                  hlmBtn
-                  variant="outline"
-                  class="add-card"
-                  (click)="newCard(s.stage.id)"
-                >
-                  + Görev ekle
-                </button>
-              </section>
-            }
-          </div>
-          <form class="toolbar" (ngSubmit)="saveStage()">
-            <input
-              hlmInput
-              name="stageName"
-              aria-label="Yeni sütun adı"
-              placeholder="Yeni sütun adı"
-              [(ngModel)]="stageName"
-              required
-              maxlength="60"
-            /><button
-              hlmBtn
-              variant="outline"
-              class="secondary"
-              [disabled]="busy()"
-            >
-              Sütun ekle</button
-            ><span class="help"
-              >Kartları sürükleyerek veya düzenleme alanından
-              taşıyabilirsin.</span
-            >
-          </form>
-        } @else {
-          <div class="empty">
-            <strong>Bir fikre yer aç.</strong>İlk panonu oluştur ve görevlerini
-            düzenlemeye başla.
+          />
+        </label>
+        <label class="sr-only" for="priority-filter">Öncelik süzgeci</label>
+        <hlm-native-select
+          selectId="priority-filter"
+          selectClass="bg-card"
+          [ngModel]="filter()"
+          (ngModelChange)="filter.set($event)"
+        >
+          <option value="">Tüm öncelikler</option>
+          <option value="HIGH">Yüksek</option>
+          <option value="NORMAL">Normal</option>
+          <option value="LOW">Düşük</option>
+        </hlm-native-select>
+      </div>
+      <button
+        hlmBtn
+        variant="outline"
+        type="button"
+        class="bar-new-board bg-card px-3"
+        (click)="panel.set('board')"
+      >
+        <ng-icon name="lucidePlus" />
+        Yeni pano
+      </button>
+      <button
+        hlmBtn
+        type="button"
+        class="bar-new-task px-3"
+        [disabled]="!detail()?.stages?.length"
+        (click)="newCard()"
+      >
+        <ng-icon name="lucidePlus" />
+        Yeni görev
+      </button>
+    </header>
+    @if (error() && !panel()) {
+      <div class="notice" role="alert">
+        {{ error() }}
+        <button
+          hlmBtn
+          variant="ghost"
+          size="sm"
+          type="button"
+          (click)="error.set('')"
+        >
+          Kapat
+        </button>
+      </div>
+    }
+    @if (detail() && filtered() && shown() === 0 && all().length > 0) {
+      <p class="board-note" role="status">
+        Aramaya ya da önceliğe uyan görev yok.
+        <button
+          hlmBtn
+          variant="link"
+          size="sm"
+          type="button"
+          (click)="clearFilters()"
+        >
+          Süzgeci temizle
+        </button>
+      </p>
+    }
+    @if (!ready()) {
+      <div class="board" role="status" aria-label="Pano yükleniyor">
+        @for (
+          cards of [
+            [1, 2, 3],
+            [1, 2],
+            [1, 2],
+          ];
+          track $index
+        ) {
+          <div class="column">
+            <div class="column-head">
+              <span class="h-4 w-24 animate-pulse rounded-md bg-muted"></span>
+            </div>
+            <div class="column-cards">
+              @for (card of cards; track card) {
+                <span
+                  class="h-16 w-full animate-pulse rounded-md bg-card"
+                ></span>
+              }
+            </div>
           </div>
         }
-      </section>
-    </main>
-  </div>
+      </div>
+    } @else if (detail(); as d) {
+      <div class="board">
+        @for (s of d.stages; track s.stage.id) {
+          <section
+            class="column"
+            [class.drop-target]="over()?.stage === s.stage.id"
+            [attr.aria-label]="s.stage.name"
+            (dragover)="hover($event, s.stage.id)"
+            (dragleave)="leave($event)"
+            (drop)="drop($event, s.stage.id); settle()"
+          >
+            <div class="column-head">
+              <h2>{{ s.stage.name }}</h2>
+              <span class="column-count">{{ s.cards.length }}</span>
+              <button
+                hlmBtn
+                variant="ghost"
+                size="icon"
+                type="button"
+                class="column-add size-7"
+                [attr.aria-label]="s.stage.name + ' sütununa görev ekle'"
+                (click)="newCard(s.stage.id)"
+              >
+                <ng-icon name="lucidePlus" />
+              </button>
+            </div>
+            <div class="column-cards">
+              @for (c of visible(s.cards); track c.id) {
+                <button
+                  type="button"
+                  class="task-card"
+                  [class.dragging]="dragging() === c.id"
+                  [class.drop-before]="
+                    over()?.card === c.id && dragging() !== c.id
+                  "
+                  [attr.data-card]="c.id"
+                  draggable="true"
+                  (dragstart)="dragged = c.id; lift(c.id)"
+                  (dragend)="settle()"
+                  (drop)="drop($event, s.stage.id, s.cards, c); settle()"
+                  (click)="edit(c)"
+                >
+                  <span class="task-title">{{ c.title }}</span>
+                  @if (c.description) {
+                    <span class="task-desc">{{ c.description }}</span>
+                  }
+                  <span class="task-foot">
+                    <span class="task-meta">
+                      <span
+                        class="tag"
+                        [class]="'tone-' + tone(c.label || 'Genel')"
+                        >{{ c.label || "Genel" }}</span
+                      >
+                      @if (c.priority === "HIGH") {
+                        <span class="priority-high">
+                          <ng-icon name="lucideArrowUp" size="13px" />
+                          Yüksek
+                        </span>
+                      }
+                      @if (c.priority === "LOW") {
+                        <span>
+                          <ng-icon name="lucideArrowDown" size="13px" />
+                          Düşük
+                        </span>
+                      }
+                      @if (c.dueDate) {
+                        <span [class.overdue]="overdue(c)">
+                          <ng-icon name="lucideCalendarDays" size="13px" />
+                          {{ date(c.dueDate) }}
+                        </span>
+                      }
+                    </span>
+                    @if (c.assignee) {
+                      <span class="assignee" [title]="c.assignee">{{
+                        initials(c.assignee)
+                      }}</span>
+                    }
+                  </span>
+                </button>
+              }
+              @if (over()?.stage === s.stage.id && !over()?.card) {
+                <div class="drop-slot"></div>
+              } @else if (!s.cards.length) {
+                <p class="column-empty">
+                  Görev yok. Buraya sürükle ya da + ile ekle.
+                </p>
+              }
+            </div>
+          </section>
+        }
+        <div class="column-new">
+          @if (addingStage()) {
+            <form class="column-form" (ngSubmit)="saveStage()">
+              <input
+                #stageInput
+                hlmInput
+                class="bg-card"
+                name="stageName"
+                aria-label="Yeni sütun adı"
+                placeholder="Yeni sütun adı"
+                [(ngModel)]="stageName"
+                required
+                maxlength="60"
+              />
+              <div class="column-form-actions">
+                <button hlmBtn size="sm" [disabled]="busy()">Sütun ekle</button>
+                <button
+                  hlmBtn
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  (click)="addingStage.set(false)"
+                >
+                  Vazgeç
+                </button>
+              </div>
+            </form>
+          } @else {
+            <button
+              hlmBtn
+              variant="ghost"
+              type="button"
+              class="add-column"
+              (click)="addingStage.set(true)"
+            >
+              <ng-icon name="lucidePlus" />
+              Sütun ekle
+            </button>
+          }
+        </div>
+      </div>
+    } @else {
+      <div class="empty">
+        <strong>Henüz pano yok</strong>
+        Görevleri sütunlara dizmek için ilk panonu oluştur.
+        <button hlmBtn type="button" class="px-3" (click)="panel.set('board')">
+          <ng-icon name="lucidePlus" />
+          Yeni pano
+        </button>
+      </div>
+    }
+  </main>
 </div>
+<hlm-dialog
+  [state]="panel() === 'board' ? 'open' : 'closed'"
+  (closed)="close()"
+>
+  <hlm-dialog-content
+    *hlmDialogPortal="let ctx"
+    class="max-h-[90dvh] gap-4 overflow-y-auto bg-card sm:max-w-xl"
+    closeLabel="Kapat"
+  >
+    <hlm-dialog-header>
+      <h2 hlmDialogTitle class="text-lg font-semibold">Yeni pano</h2>
+    </hlm-dialog-header>
+    @if (error()) {
+      <div class="notice" role="alert">{{ error() }}</div>
+    }
+    <form class="form" (ngSubmit)="saveBoard()">
+      <label class="field"
+        >Pano adı<input
+          hlmInput
+          name="name"
+          [(ngModel)]="boardName"
+          required
+          maxlength="100"
+      /></label>
+      <label class="field"
+        >Açıklama<textarea
+          hlmInput
+          class="h-auto min-h-16 py-2"
+          name="description"
+          [(ngModel)]="boardDescription"
+          maxlength="500"
+        ></textarea>
+      </label>
+      <div class="form-actions">
+        <div class="form-submit">
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            class="px-4"
+            (click)="close()"
+          >
+            Vazgeç
+          </button>
+          <button hlmBtn class="px-4" [disabled]="busy()">
+            {{ busy() ? "Kaydediliyor…" : "Pano oluştur" }}
+          </button>
+        </div>
+      </div>
+    </form>
+  </hlm-dialog-content>
+</hlm-dialog>
+<hlm-dialog [state]="panel() === 'card' ? 'open' : 'closed'" (closed)="close()">
+  <hlm-dialog-content
+    *hlmDialogPortal="let ctx"
+    class="max-h-[90dvh] gap-4 overflow-y-auto bg-card sm:max-w-xl"
+    closeLabel="Kapat"
+  >
+    <hlm-dialog-header>
+      <h2 hlmDialogTitle class="text-lg font-semibold">
+        {{ editing ? "Görev ayrıntıları" : "Yeni görev" }}
+      </h2>
+    </hlm-dialog-header>
+    @if (error()) {
+      <div class="notice" role="alert">{{ error() }}</div>
+    }
+    <form class="form" (ngSubmit)="saveCard()">
+      <label class="field"
+        >Başlık<input
+          hlmInput
+          name="title"
+          [(ngModel)]="card.title"
+          required
+          maxlength="160"
+      /></label>
+      <label class="field"
+        >Açıklama<textarea
+          hlmInput
+          class="h-auto min-h-16 py-2"
+          name="description"
+          [(ngModel)]="card.description"
+          maxlength="2000"
+        ></textarea>
+      </label>
+      <div class="form-grid">
+        <label class="field"
+          >Sütun<hlm-native-select
+            name="stage"
+            [(ngModel)]="card.stageId"
+            required
+          >
+            @for (s of detail()?.stages || []; track s.stage.id) {
+              <option [value]="s.stage.id">{{ s.stage.name }}</option>
+            }
+          </hlm-native-select></label
+        >
+        <label class="field"
+          >Görevli<input
+            hlmInput
+            name="assignee"
+            [(ngModel)]="card.assignee"
+            maxlength="80"
+        /></label>
+        <label class="field"
+          >Etiket<input
+            hlmInput
+            name="label"
+            [(ngModel)]="card.label"
+            maxlength="30"
+        /></label>
+        <label class="field"
+          >Öncelik<hlm-native-select
+            name="priority"
+            [(ngModel)]="card.priority"
+          >
+            <option value="LOW">Düşük</option>
+            <option value="NORMAL">Normal</option>
+            <option value="HIGH">Yüksek</option>
+          </hlm-native-select></label
+        >
+        <label class="field"
+          >Son tarih<input
+            hlmInput
+            name="due"
+            type="date"
+            [(ngModel)]="card.dueDate"
+        /></label>
+      </div>
+      <div class="form-actions">
+        @if (editing) {
+          <button
+            hlmBtn
+            variant="ghost"
+            type="button"
+            class="px-3 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            [disabled]="busy()"
+            (click)="remove()"
+          >
+            <ng-icon name="lucideTrash2" />
+            Görevi sil
+          </button>
+        }
+        <div class="form-submit">
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            class="px-4"
+            (click)="close()"
+          >
+            Vazgeç
+          </button>
+          <button hlmBtn class="px-4" [disabled]="busy()">
+            {{ busy() ? "Kaydediliyor…" : "Kaydet" }}
+          </button>
+        </div>
+      </div>
+    </form>
+  </hlm-dialog-content>
+</hlm-dialog>

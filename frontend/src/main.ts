@@ -1,16 +1,28 @@
 import { HlmNativeSelect } from "@spartan-ng/helm/native-select";
 import { HlmButton } from "@spartan-ng/helm/button";
 import { HlmInput } from "@spartan-ng/helm/input";
-import { HlmCard } from "@spartan-ng/helm/card";
+import { HlmDialogImports } from "@spartan-ng/helm/dialog";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import {
+  lucideArrowDown,
+  lucideArrowUp,
+  lucideCalendarDays,
+  lucideKanban,
+  lucidePlus,
+  lucideSearch,
+  lucideTrash2,
+} from "@ng-icons/lucide";
 import {
   Component,
+  ElementRef,
   signal,
   computed,
+  effect,
   inject,
+  viewChild,
   provideZonelessChangeDetection,
 } from "@angular/core";
 import { bootstrapApplication } from "@angular/platform-browser";
-import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import {
   HttpClient,
@@ -63,28 +75,39 @@ interface BoardDetail {
   selector: "app-root",
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     HlmButton,
     HlmInput,
-    HlmCard,
     HlmNativeSelect,
+    HlmDialogImports,
+    NgIcon,
+  ],
+  providers: [
+    provideIcons({
+      lucideArrowDown,
+      lucideArrowUp,
+      lucideCalendarDays,
+      lucideKanban,
+      lucidePlus,
+      lucideSearch,
+      lucideTrash2,
+    }),
   ],
   templateUrl: "./app.html",
   host: { "(document:keydown.escape)": "close()" },
 })
 class AppComponent {
   error = signal("");
-  notice = signal("");
   busy = signal(false);
+  ready = signal(false);
   panel = signal("");
+  addingStage = signal(false);
   query = signal("");
   api = new Api();
   async run(fn: () => Promise<void>) {
     if (this.busy()) return;
     this.busy.set(true);
     this.error.set("");
-    this.notice.set("");
     try {
       await fn();
     } catch (e) {
@@ -102,6 +125,7 @@ class AppComponent {
   }
   close() {
     this.panel.set("");
+    this.addingStage.set(false);
   }
   // A due date is a calendar day ("2027-02-28" parses as UTC midnight); formatting it in the
   // viewer's zone would show the previous day west of UTC.
@@ -118,6 +142,9 @@ class AppComponent {
   filter = signal("");
   editing: Card | null = null;
   dragged = "";
+  dragging = signal("");
+  over = signal<{ stage: string; card: string } | null>(null);
+  stageInput = viewChild<ElementRef<HTMLInputElement>>("stageInput");
   boardName = "";
   boardDescription = "";
   stageName = "";
@@ -132,11 +159,63 @@ class AppComponent {
   };
   all = computed(() => this.detail()?.stages.flatMap((x) => x.cards) || []);
   done = computed(() => this.detail()?.stages.at(-1)?.cards.length || 0);
+  progress = computed(() =>
+    this.all().length ? Math.round((this.done() / this.all().length) * 100) : 0,
+  );
+  filtered = computed(() => this.query() !== "" || this.filter() !== "");
+  shown = computed(() => this.visible(this.all()).length);
   constructor() {
     void this.run(async () => {
       this.boards.set(await this.api.get<Board[]>("boards"));
       if (this.boards()[0]) await this.load(this.boards()[0].id);
-    });
+    }).finally(() => this.ready.set(true));
+    effect(() => this.stageInput()?.nativeElement.focus());
+  }
+  // The same label always gets the same tone.
+  tone(label: string) {
+    return (
+      [...label].reduce((n, ch) => (n * 23 + ch.codePointAt(0)!) % 9973, 0) % 6
+    );
+  }
+  initials(name: string) {
+    return name.slice(0, 2).toLocaleUpperCase("tr");
+  }
+  overdue(c: Card) {
+    return (
+      !!c.dueDate &&
+      c.dueDate.slice(0, 10) < new Date().toISOString().slice(0, 10) &&
+      c.stageId !== this.detail()?.stages.at(-1)?.stage.id
+    );
+  }
+  lift(id: string) {
+    requestAnimationFrame(() => this.dragging.set(id));
+  }
+  hover(event: DragEvent, stage: string) {
+    event.preventDefault();
+    if (!this.dragging()) return;
+    const card =
+      (event.target as HTMLElement).closest<HTMLElement>("[data-card]")
+        ?.dataset["card"] ?? "";
+    const over = this.over();
+    if (over?.stage !== stage || over.card !== card)
+      this.over.set({ stage, card });
+  }
+  leave(event: DragEvent) {
+    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const inside =
+      event.clientX > box.left &&
+      event.clientX < box.right &&
+      event.clientY > box.top &&
+      event.clientY < box.bottom;
+    if (!inside) this.over.set(null);
+  }
+  settle() {
+    this.dragging.set("");
+    this.over.set(null);
+  }
+  clearFilters() {
+    this.query.set("");
+    this.filter.set("");
   }
   async load(id: string) {
     this.detail.set(await this.api.get<BoardDetail>("boards/" + id));
@@ -200,6 +279,7 @@ class AppComponent {
       });
       await this.load(id);
       this.stageName = "";
+      this.addingStage.set(false);
     });
   }
   saveCard() {
@@ -217,7 +297,7 @@ class AppComponent {
     });
   }
   remove() {
-    if (!this.editing || !confirm("Bu kart silinsin mi?")) return;
+    if (!this.editing || !confirm("Bu görev silinsin mi?")) return;
     void this.run(async () => {
       await this.api.send("DELETE", "cards/" + this.editing!.id);
       await this.load(this.detail()!.board.id);
